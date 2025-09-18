@@ -1,0 +1,24 @@
+{
+  "description": "This JSON structure is designed for a dashboard/map visualization. Each country has its own sales data, including daily sales and a running total, suitable for charting.",
+  "countries": [
+    {
+      "country": "United Kingdom",
+      "coordinates": [51.509865, -0.118092],
+      "sales_data": [
+        {"date": "2010-12-01", "items_sold": 100, "running_total": 100},
+        {"date": "2010-12-02", "items_sold": 150, "running_total": 250}
+        // ... more daily data
+      ]
+    },
+    {
+      "country": "France",
+      "coordinates": [48.864716, 2.349014],
+      "sales_data": [
+        {"date": "2010-12-01", "items_sold": 50, "running_total": 50},
+        {"date": "2010-12-02", "items_sold": 80, "running_total": 130}
+        // ... more daily data
+      ]
+    }
+    // ... more countries
+  ]
+}

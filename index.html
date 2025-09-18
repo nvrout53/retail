@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Retail Sales Map & Chart</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 2em; }
+    #countrySelect { margin-bottom: 1em; }
+    #chartContainer { width: 90vw; max-width: 900px; }
+    #map { height: 400px; width: 90vw; max-width: 900px; margin-bottom: 2em; }
+  </style>
+</head>
+<body>
+  <h1>Retail Sales by Country</h1>
+  <div id="map"></div>
+  <label for="countrySelect">Select a country:</label>
+  <select id="countrySelect"></select>
+  <div id="chartContainer">
+    <canvas id="salesChart"></canvas>
+  </div>
+  <script>
+    let salesData;
+    let map, markers = [];
+    fetch('retail_sales_map.json')
+      .then(response => response.json())
+      .then(data => {
+        salesData = data.countries;
+        const select = document.getElementById('countrySelect');
+        salesData.forEach((c, i) => {
+          const opt = document.createElement('option');
+          opt.value = i;
+          opt.textContent = c.country;
+          select.appendChild(opt);
+        });
+        select.addEventListener('change', () => {
+          renderChart(salesData[select.value]);
+          focusMapOnCountry(salesData[select.value]);
+        });
+        renderChart(salesData[0]);
+        initMap(salesData);
+      });
+
+    let chart;
+    function renderChart(countryData) {
+      const ctx = document.getElementById('salesChart').getContext('2d');
+      const labels = countryData.sales_data.map(d => d.sale_date || d.date);
+      const runningTotals = countryData.sales_data.map(d => d.running_total);
+      if (chart) chart.destroy();
+      chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Running Total of Items Sold',
+            data: runningTotals,
+            borderColor: 'blue',
+            backgroundColor: 'rgba(0,0,255,0.1)',
+            fill: true,
+            tension: 0.2
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            title: {
+              display: true,
+              text: `Progressive Sales for ${countryData.country}`
+            }
+          },
+          scales: {
+            x: { title: { display: true, text: 'Date' } },
+            y: { title: { display: true, text: 'Running Total' } }
+          }
+        }
+      });
+    }
+
+    function initMap(countries) {
+      map = L.map('map').setView([20, 0], 2);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 5,
+        attribution: '© OpenStreetMap contributors'
+      }).addTo(map);
+      countries.forEach((c, i) => {
+        const marker = L.marker(c.coordinates).addTo(map)
+          .bindPopup(`<b>${c.country}</b><br>Click to view sales chart.`)
+          .on('click', () => {
+            document.getElementById('countrySelect').value = i;
+            renderChart(c);
+            focusMapOnCountry(c);
+          });
+        markers.push(marker);
+      });
+    }
+
+    function focusMapOnCountry(countryData) {
+      if (map && countryData.coordinates[0] !== 0 && countryData.coordinates[1] !== 0) {
+        map.setView(countryData.coordinates, 4);
+      }
+    }
+  </script>
+</body>
+</html>
